@@ -1,0 +1,30 @@
+[project]
+name = "document-workflow"
+version = "0.1.0"
+description = "AI document summarization and metadata extraction service"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi",
+  "uvicorn[standard]",
+  "sqlalchemy",
+  "psycopg2-binary",
+  "alembic",
+  "boto3",
+  "pdfplumber",
+  "python-docx",
+  "python-multipart",
+  "httpx",
+  "pydantic-settings",
+  "tenacity",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest",
+  "httpx[http2]",
+]
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"

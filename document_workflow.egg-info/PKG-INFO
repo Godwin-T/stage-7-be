@@ -1,0 +1,72 @@
+Metadata-Version: 2.4
+Name: document-workflow
+Version: 0.1.0
+Summary: AI document summarization and metadata extraction service
+Requires-Python: >=3.10
+Description-Content-Type: text/markdown
+Requires-Dist: fastapi
+Requires-Dist: uvicorn[standard]
+Requires-Dist: sqlalchemy
+Requires-Dist: psycopg2-binary
+Requires-Dist: alembic
+Requires-Dist: boto3
+Requires-Dist: pdfplumber
+Requires-Dist: python-docx
+Requires-Dist: python-multipart
+Requires-Dist: httpx
+Requires-Dist: pydantic-settings
+Requires-Dist: tenacity
+Provides-Extra: dev
+Requires-Dist: pytest; extra == "dev"
+Requires-Dist: httpx[http2]; extra == "dev"
+
+# AI Document Summarization Service
+
+FastAPI service that ingests PDF/DOCX files, stores the originals in MinIO/S3, extracts text, and leverages OpenRouter for summarization, document classification, and metadata extraction.
+
+## Features
+- `/documents/upload`: upload up to 5MB PDF/DOCX, persist file to MinIO, extract text + heuristic metadata, store everything in the database.
+- `/documents/{id}/analyze`: send extracted text to OpenRouter (e.g. `gpt-4o-mini`) using JSON schema mode and persist the structured response.
+- `/documents/{id}`: fetch combined file info, extracted text, heuristic metadata, and LLM analysis.
+
+## Requirements
+- Python 3.10+
+- PostgreSQL (or SQLite for local dev)
+- MinIO/S3 bucket ("MinHiU" during testing) reachable via S3 API
+- OpenRouter API key (free models are supported)
+
+## Setup
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -e .
+```
+
+Copy `.env.example` to `.env` and adjust values:
+
+```env
+DATABASE_URL=sqlite:///./documents.db
+MINIO_ENDPOINT=localhost:9000
+MINIO_ACCESS_KEY=minioadmin
+MINIO_SECRET_KEY=minioadmin
+MINIO_BUCKET=documents
+OPENROUTER_API_KEY=sk-or-...
+OPENROUTER_MODEL=gpt-4o-mini
+```
+
+## Running
+```bash
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+- Visit `http://localhost:8000/docs` for interactive API documentation.
+- Ensure MinIO (FastDPI test stack) is running and the bucket from `.env` exists. The app will attempt to create it on startup.
+
+## Testing
+```bash
+pytest
+```
+
+## Notes
+- The OpenRouter client enforces JSON-schema responses so downstream consumers receive consistent `{summary, document_type, attributes}` data.
+- Extraction uses `pdfplumber` for PDFs and `python-docx` for DOCX; extend `app/services/extraction.py` for OCR or other formats as needed.
